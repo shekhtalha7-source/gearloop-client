@@ -13,3 +13,11 @@ GearLoop is an equipment rental marketplace. Owners list their gear, customers b
 - Admin dashboard: approve or reject listings, manage users and roles, view analytics
 - Role-based access: customer, owner and admin
 - Responsive design with scroll animations
+
+## Tech Stack
+
+- [Next.js](https://nextjs.org/) (App Router) and React
+- [Tailwind CSS](https://tailwindcss.com/) and [shadcn/ui](https://ui.shadcn.com/)
+- [Lucide React](https://lucide.dev/) icons
+- [Better Auth](https://www.better-auth.com/) for authentication
+- [Stripe](https://stripe.com/) Checkout for payments
