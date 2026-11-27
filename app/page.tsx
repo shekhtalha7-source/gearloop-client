@@ -171,40 +171,115 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. Customer reviews */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
-        <SectionTitle
-          label="Testimonials"
-          title="What Our Customers Say"
-        />
+      // Small helper: shows 5 stars, filled ones are orange, the rest are gray
+// Why: one place to control stars, so both big and small cards look the same
+const Stars = ({ rating, size = "text-base" }: { rating: number; size?: string }) => {
+  const safe = Math.min(5, Math.max(0, Math.round(rating))); // keep rating between 0 and 5
+  return (
+    <p className={`${size} leading-none tracking-wider`} role="img" aria-label={`${safe} out of 5 stars`}>
+      <span className="text-[#f28c28]">{"★".repeat(safe)}</span>
+      <span className="text-gray-300">{"★".repeat(5 - safe)}</span>
+    </p>
+  );
+};
+
+// Small helper: user photo, or first letter of the name if there is no photo
+// Why: avoids a broken image and keeps every card the same height
+const Avatar = ({ name, image, dark = false }: { name: string; image?: string; dark?: boolean }) =>
+  image ? (
+    <img
+      src={image}
+      alt={name}
+      className={`h-10 w-10 rounded-full object-cover ring-2 ${dark ? "ring-white/20" : "ring-[#f28c28]/30"}`}
+    />
+  ) : (
+    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f28c28] font-bold text-[#111111]">
+      {name?.[0]?.toUpperCase()}
+    </span>
+  );
+
+// ---- Put this inside your page component (where `reviews` is available) ----
+
+// Average rating, used in the small line under the title
+// Why: real numbers from real reviews build trust
+const average = reviews.length
+  ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+  : "0.0";
+const [featured, ...others] = reviews.slice(0, 4); // first review is big, next 3 are small
+
+return (
+  <>
+    {/* 6. Customer reviews */}
+    {/* Light gray band so this section feels separate from the white sections around it */}
+    <section className="bg-gray-50">
+      <div className="mx-auto max-w-6xl px-4 py-20">
+        <SectionTitle label="Testimonials" title="What Our Customers Say" />
+
         {reviews.length === 0 ? (
-          <p className="text-center">No reviews yet.</p>
+          // Empty state: tells the visitor what to do, not just "nothing here"
+          <p className="mt-10 text-center text-gray-500">
+            No reviews yet. Rent some gear and be the first to share your experience.
+          </p>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {reviews.slice(0, 4).map((r, i) => (
-              <Reveal key={r._id} delay={i * 0.08} className="h-full">
-                <div className="flex h-full flex-col rounded-lg border bg-white p-5">
-                  <p className="text-lg text-[#f28c28]">
-                    {"★".repeat(r.rating)}
-                    <span className="text-gray-300">{"★".repeat(5 - r.rating)}</span>
-                  </p>
-                  <p className="mt-3 flex-1 text-sm text-gray-700">{r.comment}</p>
-                  <div className="mt-4 flex items-center gap-2">
-                    {r.image ? (
-                      <img src={r.image} alt={r.name} className="h-9 w-9 rounded-full object-cover" />
-                    ) : (
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f28c28] font-bold text-[#111111]">
-                        {r.name[0]}
-                      </span>
-                    )}
-                    <span className="text-sm font-semibold text-[#111111]">{r.name}</span>
+          <>
+            {/* Average rating line */}
+            <div className="mt-4 flex items-center justify-center gap-3 text-sm text-gray-600">
+              <Stars rating={Number(average)} />
+              <span>
+                <strong className="text-[#111111]">{average}</strong> from {reviews.length} review
+                {reviews.length > 1 ? "s" : ""}
+              </span>
+            </div>
+
+            {/* Grid: 1 column on phone, big card left + 3 small cards right on desktop */}
+            <div className="mt-12 grid gap-5 lg:grid-cols-5 lg:grid-rows-3">
+              {/* Featured review: the one dark card, so the eye lands here first */}
+              <Reveal
+                key={featured._id}
+                className={`h-full lg:row-span-3 ${others.length ? "lg:col-span-3" : "lg:col-span-5"}`}
+              >
+                <figure className="flex h-full flex-col justify-between rounded-2xl bg-[#111111] p-8 sm:p-10">
+                  <div>
+                    {/* Big decorative quote mark, hidden from screen readers */}
+                    <span aria-hidden="true" className="block font-serif text-7xl leading-none text-[#f28c28]">
+                      “
+                    </span>
+                    <Stars rating={featured.rating} size="text-xl" />
+                    {/* max-w keeps the line short so it is easy to read */}
+                    <blockquote className="mt-5 max-w-xl text-lg leading-relaxed text-white sm:text-xl">
+                      {featured.comment}
+                    </blockquote>
                   </div>
-                </div>
+                  <figcaption className="mt-8 flex items-center gap-3 border-t border-white/10 pt-6">
+                    <Avatar name={featured.name} image={featured.image} dark />
+                    <span className="font-semibold text-white">{featured.name}</span>
+                  </figcaption>
+                </figure>
               </Reveal>
-            ))}
-          </div>
+
+              {/* Small reviews: white cards with an orange line on the left edge */}
+              {others.map((r, i) => (
+                <Reveal key={r._id} delay={(i + 1) * 0.08} className="h-full lg:col-span-2">
+                  <figure className="flex h-full flex-col rounded-xl border border-gray-200 border-l-4 border-l-[#f28c28] bg-white p-5 transition-shadow hover:shadow-md">
+                    <Stars rating={r.rating} />
+                    {/* line-clamp-4 cuts very long comments so cards stay even */}
+                    <blockquote className="mt-3 line-clamp-4 flex-1 text-sm leading-relaxed text-gray-700">
+                      {r.comment}
+                    </blockquote>
+                    <figcaption className="mt-4 flex items-center gap-3">
+                      <Avatar name={r.name} image={r.image} />
+                      <span className="text-sm font-semibold text-[#111111]">{r.name}</span>
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
+          </>
         )}
-      </section>
+      </div>
+    </section>
+  </>
+);
 
       {/* 7. Become an owner (extra section 2) */}
 <section className="relative overflow-hidden bg-[#111111] py-20">
