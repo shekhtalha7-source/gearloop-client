@@ -89,3 +89,7 @@ src/
 | Customer | Browse, book, save favorites, write reviews |
 | Owner | Everything a customer can, plus list and manage own equipment |
 | Admin | Approve listings, manage users, see all bookings and analytics |
+
+## Related
+
+- Server repository: [gearloop-server](https://github.com/shekhtalha7-source/gearloop-server)
