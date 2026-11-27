@@ -44,3 +44,13 @@ cp .env.example .env.local
 | `BETTER_AUTH_SECRET` | Secret used by Better Auth |
 | `BETTER_AUTH_URL` | URL of this client (e.g. `http://localhost:3000`) |
 | `MONGODB_URI` | MongoDB connection string used by Better Auth |
+
+### 3. Run the development server
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+> The client needs the [GearLoop server](https://github.com/shekhtalha7-source/gearloop-server) running to load data.
