@@ -1,219 +1,99 @@
-
 "use client";
 
 // STEP 1: Import required tools
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 // STEP 2: Import Better Auth client
 import { authClient } from "@/lib/auth-client";
 
-// STEP 3: Import Button component
-import { Button } from "@/components/ui/button";
+// STEP 3: Import token helper (clears the old user's token)
+import { clearToken } from "@/lib/api";
 
-// STEP 4: Import logo
-import logo from "@/app/assets/logo.png";
+// STEP 4: Import Button component and shared layout
+import { Button } from "@/components/ui/button";
+import AuthLayout from "@/components/AuthLayout";
 
 // STEP 5: Main SignIn Component
 export default function SignInPage() {
-
   // Router: Navigate to another page
   const router = useRouter();
 
-  // State: Store user input
+  // STEP 6: Form values and status
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
-  // State: Store error and loading status
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // STEP 6: Handle Login Form Submission
+  // STEP 7: Sign in with email and password
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-
-    // Prevent page reload
     e.preventDefault();
-
-    // Clear previous error
-    setError(null);
-
-    // Start loading
     setLoading(true);
+    setError("");
 
-    try {
+    const { error } = await authClient.signIn.email({ email, password });
 
-      // Send login request to Better Auth
-      const { error: signInError } = await authClient.signIn.email({
-  email,
-  password,
-  callbackURL: "/dashboard",
-});
+    setLoading(false);
 
- // Check login error
-if (signInError) {
-  setError(
-    signInError.message ?? "Something went wrong. Please try again."
-  );
-  return;
-}
-
-// Login successful
-router.push("/dashboard");
-router.refresh();
-
-     
-     
-
-      // Handle unexpected errors
-      setError("Unable to connect. Please try again.");
-
-    } finally {
-
-      // Stop loading
-      setLoading(false);
+    if (error) {
+      setError(error.message || "Sign in failed");
+      return;
     }
+
+    clearToken();
+    router.push("/");
+    router.refresh();
   }
 
-  // STEP 7: UI Design
+  // STEP 8: Sign in with Google
+  async function handleGoogle() {
+    await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+  }
+
+  // STEP 9: Show the page
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-neutral-950 px-4">
-
-      {/* Logo */}
-      <Link href="/" className="mb-8">
-        <Image
-          src={logo}
-          alt="hireloop"
-          className="h-10 w-auto"
-          priority
+    <AuthLayout title="Welcome back" subtitle="Sign in to your GearLoop account">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <input
+          type="email"
+          required
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full rounded-md border px-3 py-2"
         />
-      </Link>
+        <input
+          type="password"
+          required
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full rounded-md border px-3 py-2"
+        />
 
-      {/* Login Card */}
-      <div className="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-8">
+        {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <h1 className="text-2xl font-bold text-white">
-          Sign in
-        </h1>
-
-        <p className="mt-1 text-sm text-neutral-400">
-          Welcome back! Enter your details to continue.
-        </p>
-
-        {/* Login Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="mt-6 flex flex-col gap-4"
-        >
-
-          {/* Email Input */}
-          <div className="flex flex-col gap-1.5">
-
-            <label htmlFor="email" className="text-sm text-neutral-300">
-              Email
-            </label>
-
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-violet-500 focus:outline-none"
-            />
-
-          </div>
-
-          {/* Password Input */}
-          <div className="flex flex-col gap-1.5">
-
-            <label htmlFor="password" className="text-sm text-neutral-300">
-              Password
-            </label>
-
-            <input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-violet-500 focus:outline-none"
-            />
-
-          </div>
-
-          {/* Error Message */}
-          {error && (
-            <p className="text-sm text-red-400">
-              {error}
-            </p>
-          )}
-
-          {/* Login Button */}
-          <Button
-            type="submit"
-            size="lg"
-            disabled={loading}
-            className="bg-gradient-to-b from-violet-500 to-violet-700 text-white hover:from-violet-400 hover:to-violet-600 disabled:opacity-50"
-          >
-            {loading ? "Signing in..." : "Sign In"}
-          </Button>
-
-        </form>
-
-        {/* OR Divider */}
-        <div className="my-6 flex items-center gap-3">
-
-          <div className="h-px flex-1 bg-neutral-800" />
-
-          <span className="text-xs text-neutral-500">
-            or
-          </span>
-
-          <div className="h-px flex-1 bg-neutral-800" />
-
-        </div>
-
-        {/* Google Login */}
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="w-full border-neutral-700 bg-transparent text-white hover:bg-neutral-800"
-          onClick={async () => {
-
-            const { error } = await authClient.signIn.social({
-              provider: "google",
-             callbackURL: "/dashboard",
-            });
-
-            if (error) {
-             setError(error.message || "Login failed");
-            }
-
-          }}
-        >
-          Continue with Google
+        <Button type="submit" disabled={loading} className="w-full">
+          {loading ? "Signing in..." : "Sign in"}
         </Button>
+      </form>
 
-        {/* Signup Link */}
-        <p className="mt-6 text-center text-sm text-neutral-400">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={handleGoogle}
+        className="mt-3 w-full"
+      >
+        Continue with Google
+      </Button>
 
-          Don&apos;t have an account?{" "}
-
-          <Link
-            href="/signup"
-            className="text-violet-400 hover:text-violet-300"
-          >
-            Sign up
-          </Link>
-
-        </p>
-
-      </div>
-    </div>
+      <p className="mt-6 text-sm text-gray-600">
+        No account?{" "}
+        <Link href="/signup" className="text-emerald-700 underline">
+          Sign up
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

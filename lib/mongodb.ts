@@ -1,4 +1,3 @@
-
 import { MongoClient, type Db } from "mongodb";
 
 const uri = process.env.MONGODB_URL;
@@ -13,15 +12,14 @@ declare global {
 }
 
 // Reuse MongoDB client across hot reloads
-const client =
-  globalThis._mongoClient ?? new MongoClient(uri);
+const client = globalThis._mongoClient ?? new MongoClient(uri);
 
 globalThis._mongoClient = client;
 
 export { client };
 
-// Select HireLoop database
-export const db: Db = client.db("hireloopdb");
+// Must be the SAME database the Express server uses (DB_NAME in its .env)
+export const db: Db = client.db(process.env.DB_NAME || "gearloopdb");
 
 // Connect to MongoDB when needed
 export async function connectToDatabase() {

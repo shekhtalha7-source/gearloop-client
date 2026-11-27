@@ -127,3 +127,42 @@
     @apply font-sans;
     }
 }
+
+/* Same button styles on every page */
+@layer components {
+  .btn-brand {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-[#f28c28] px-5 py-2.5 text-sm font-bold text-[#111111] transition hover:bg-[#d97a1c];
+  }
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-[#111111] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-black/80;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-[#111111] px-5 py-2.5 text-sm font-bold text-[#111111] transition hover:bg-[#111111] hover:text-white;
+  }
+}
+
+/* Mobile sidebar overlay: only a light dim, NO blur.
+   This keeps numbers, footer and home sections clearly readable behind the panel. */
+[data-slot="sheet-overlay"] {
+  -webkit-backdrop-filter: none !important; /* remove blur on Safari */
+  backdrop-filter: none !important; /* remove blur on other browsers */
+  background-color: rgb(0 0 0 / 0.35) !important; /* light dark layer instead */
+}
+
+/* Tells the browser to draw form controls (select, scrollbar) in dark mode */
+select {
+  color-scheme: dark;
+}
+
+/* Dark background and white text for every dropdown item, so text is visible */
+select option {
+  background-color: #0a0a0a; /* same dark color as the page */
+  color: #ffffff;            /* white text */
+}
+
+/* Orange highlight for the hovered or selected item (matches the GearLoop theme) */
+select option:checked,
+select option:hover {
+  background-color: #f97316; /* orange */
+  color: #ffffff;
+}

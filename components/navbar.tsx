@@ -1,205 +1,182 @@
-
 "use client";
 
-// 1. React
+// STEP 1: Import required tools
 import { useState } from "react";
-
-// 2. Next.js
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowRight, Menu, X } from "lucide-react";
 
-// 3. Icons
-import { Menu, X, ArrowRight, LogOut } from "lucide-react";
+// STEP 2: Import auth, token helper, user hook and logo
+import { signOut } from "@/lib/auth-client";
+import { clearToken } from "@/lib/api";
+import { useProfile } from "@/hooks/useProfile";
+import logo from "@/app/assets/LogoClient.png";
 
-// 4. Logo
-import logo from "@/app/assets/logo.png";
-
-// 5. Better Auth client
-import { authClient } from "@/lib/auth-client";
-
-// 6. Logo component
-function Logo() {
-  return (
-    <Link href="/" className="flex items-center">
-      <Image
-        src={logo}
-        alt="Hireloop Logo"
-        className="h-9 w-auto object-contain"
-        priority
-      />
-    </Link>
-  );
-}
-
-// 7. Main Navbar component
-export function Navbar() {
+// STEP 3: Main Navbar Component
+export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
+  const { session, profile, loading } = useProfile();
+  const [open, setOpen] = useState(false);
 
-  // Session (Better Auth)
-  const { data: session, isPending } = authClient.useSession();
-  const isLoggedIn = !!session?.user;
+  // Links shown in the middle (Dashboard only after login)
+// If the role is known, go straight to that role's dashboard
+const links = [
+  { href: "/", label: "Home" },
+  { href: "/equipment", label: "Equipment" },
+  ...(session
+    ? [
+        {
+          href: profile ? `/dashboard/${profile.role}` : "/dashboard",
+          label: "Dashboard",
+        },
+      ]
+    : []),
+];
 
-  // `role` is a custom field. Until you add it to Better Auth's types
-  // (inferAdditionalFields plugin), read it through a safe cast.
-  const role =
-    (session?.user as { role?: string } | undefined)?.role ?? "seeker";
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  // UI state
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [logoutLoading, setLogoutLoading] = useState(false);
+  async function handleSignOut() {
+    await signOut();
+    clearToken();
+    setOpen(false);
+    router.push("/");
+    router.refresh();
+  }
 
-  const closeMenu = () => setMenuOpen(false);
-
-  // Navigation links (must live inside the component to use `session`)
-  const navLinks = [
-    { label: "Browse Jobs", href: "/browse-jobs" },
-    { label: "Company", href: "/company" },
-    { label: "Pricing", href: "/pricing" },
-    
-  { label: "Dashboard", href: `/dashboard/${role}` }
-      
-  ];
-
-  // Logout
-  const handleLogout = async () => {
-    setLogoutLoading(true);
-
-    try {
-      const { error } = await authClient.signOut();
-
-      if (error) {
-        console.error("Logout failed:", error.message);
-        return;
-      }
-
-      closeMenu();
-      router.push("/");
-      router.refresh();
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      setLogoutLoading(false);
-    }
-  };
+  const name = profile?.name || session?.user.name || "";
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#09090f]/95 backdrop-blur-md">
-      <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
-        {/* Logo */}
-        <Logo />
+    <header className="sticky top-0 z-50 bg-[#111111] text-white">
+      <nav className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-4">
+      
+{/* Logo */}
+<Link
+  href="/"
+  onClick={() => setOpen(false)}
+  className="flex items-center gap-2"
+>
+  <div className="flex items-center justify-center rounded-xl bg-white px-4 py-2 shadow-md transition duration-300 hover:scale-105">
+    <Image
+      src={logo}
+      alt="GearLoop"
+      priority
+      className="h-8 w-auto object-contain"
+    />
+  </div>
+</Link>
 
-        {/* Desktop Navigation */}
+
+        {/* Middle links (large screens) */}
         <div className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
+          {links.map((link) => (
             <Link
-              key={link.label}
+              key={link.href}
               href={link.href}
-              className="text-sm font-medium text-gray-400 transition-colors duration-200 hover:text-white"
+              className={`text-sm font-semibold transition hover:text-[#f28c28] ${
+                isActive(link.href) ? "text-[#f28c28]" : "text-white"
+              }`}
             >
               {link.label}
             </Link>
           ))}
         </div>
 
-        {/* Desktop Authentication */}
-        <div className="hidden items-center gap-5 md:flex">
-          {isPending ? (
-            <span className="text-sm text-gray-400">Loading...</span>
-          ) : isLoggedIn ? (
+        {/* Right side (large screens) */}
+        <div className="hidden items-center gap-4 md:flex">
+          {loading ? null : session ? (
             <>
-              <span className="text-sm font-medium text-white">
-                Hi, {session.user.name}
-              </span>
-
+              <div className="flex items-center gap-2 text-sm">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f28c28] font-bold text-[#111111]">
+                  {name.charAt(0).toUpperCase()}
+                </span>
+                <span className="leading-tight">
+                  <span className="block font-semibold">{name}</span>
+                  {profile && (
+                    <span className="block text-xs capitalize text-gray-400">
+                      {profile.role}
+                    </span>
+                  )}
+                </span>
+              </div>
               <button
-                type="button"
-                onClick={handleLogout}
-                disabled={logoutLoading}
-                className="flex items-center gap-2 text-sm font-semibold text-gray-300 hover:text-white disabled:opacity-50"
+                onClick={handleSignOut}
+                className="rounded-md border border-white/30 px-4 py-2 text-sm font-semibold transition hover:bg-white hover:text-[#111111]"
               >
-                <LogOut className="size-4" />
-                {logoutLoading ? "Logging out..." : "Logout"}
+                Sign out
               </button>
             </>
           ) : (
             <>
               <Link
                 href="/signin"
-                className="text-sm font-semibold text-gray-300 transition-colors hover:text-white"
+                className="text-sm font-semibold transition hover:text-[#f28c28]"
               >
-                Sign In
+                Sign in
               </Link>
-
               <Link
                 href="/signup"
-                className="group flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-violet-500 hover:to-indigo-500"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-bold text-[#111111] transition hover:bg-[#f28c28]"
               >
-                Get Started
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                Sign up <ArrowRight className="h-4 w-4" />
               </Link>
             </>
           )}
         </div>
 
-        {/* Mobile Menu Button */}
+        {/* Menu button (phones) */}
         <button
-          type="button"
-          onClick={() => setMenuOpen(!menuOpen)}
-          className="rounded-lg p-2 text-white transition-colors hover:bg-white/10 md:hidden"
-          aria-label="Toggle navigation menu"
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
+          className="md:hidden"
+          aria-label="Toggle menu"
+          onClick={() => setOpen((value) => !value)}
         >
-          {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+          {open ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
         </button>
       </nav>
 
-      {/* Mobile Navigation */}
-      {menuOpen && (
-        <div
-          id="mobile-menu"
-          className="border-t border-white/10 bg-[#09090f] px-5 py-5 md:hidden"
-        >
-          <div className="flex flex-col gap-2">
-            {navLinks.map((link) => (
+      {/* Phone menu */}
+      {open && (
+        <div className="border-t border-white/10 bg-[#111111] px-4 pb-5 md:hidden">
+          <div className="flex flex-col">
+            {links.map((link) => (
               <Link
-                key={link.label}
+                key={link.href}
                 href={link.href}
-                onClick={closeMenu}
-                className="rounded-lg px-4 py-3 text-sm font-medium text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
+                onClick={() => setOpen(false)}
+                className={`border-b border-white/10 py-3 font-semibold ${
+                  isActive(link.href) ? "text-[#f28c28]" : "text-white"
+                }`}
               >
                 {link.label}
               </Link>
             ))}
+          </div>
 
-            {isPending ? null : isLoggedIn ? (
+          <div className="mt-4 flex flex-col gap-3">
+            {loading ? null : session ? (
               <button
-                type="button"
-                onClick={handleLogout}
-                disabled={logoutLoading}
-                className="flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-50"
+                onClick={handleSignOut}
+                className="rounded-md border border-white/30 py-2.5 font-semibold"
               >
-                <LogOut className="size-4" />
-                {logoutLoading ? "Logging out..." : "Logout"}
+                Sign out ({name})
               </button>
             ) : (
               <>
                 <Link
                   href="/signin"
-                  onClick={closeMenu}
-                  className="rounded-lg px-4 py-3 text-sm font-semibold text-white hover:bg-white/5"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md border border-white/30 py-2.5 text-center font-semibold"
                 >
-                  Sign In
+                  Sign in
                 </Link>
-
                 <Link
                   href="/signup"
-                  onClick={closeMenu}
-                  className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:from-violet-500 hover:to-indigo-500"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md bg-[#f28c28] py-2.5 text-center font-bold text-[#111111]"
                 >
-                  Get Started
-                  <ArrowRight className="size-4" />
+                  Sign up
                 </Link>
               </>
             )}

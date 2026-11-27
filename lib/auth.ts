@@ -18,9 +18,9 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: {
-        type: ["seeker", "recruiter", "admin"],
+        type: ["customer", "owner", "admin"],
         required: false,
-        defaultValue: "seeker",
+        defaultValue: "customer",
         input: true,
       },
     },
@@ -32,10 +32,11 @@ export const auth = betterAuth({
         before: async (user) => {
           const requestedRole = user.role;
 
+          // At signup a user can only become customer or owner, never admin
           if (
             requestedRole !== undefined &&
-            requestedRole !== "seeker" &&
-            requestedRole !== "recruiter"
+            requestedRole !== "customer" &&
+            requestedRole !== "owner"
           ) {
             throw new APIError("BAD_REQUEST", {
               message: "Invalid signup role.",
@@ -45,7 +46,7 @@ export const auth = betterAuth({
           return {
             data: {
               ...user,
-              role: requestedRole ?? "seeker",
+              role: requestedRole ?? "customer",
             },
           };
         },
@@ -53,6 +54,7 @@ export const auth = betterAuth({
 
       update: {
         before: async (data) => {
+          // Roles are changed only by an admin through the Express server
           if ("role" in data) {
             throw new APIError("BAD_REQUEST", {
               message: "You cannot change your role directly.",
@@ -69,5 +71,3 @@ export const auth = betterAuth({
     client,
   }),
 });
-
- 

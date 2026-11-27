@@ -1,267 +1,309 @@
 
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { signUp } from "@/lib/auth-client";
-import { Button } from "@/components/ui/button";
-import logo from "@/app/assets/logo.png";
+// app/signup/page.tsx
+// GearLoop Signup Page
+// Customer, Owner and Admin signup
 
+// STEP 1: Import required tools
+import { useState } from "react";
+import type { FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
+
+// STEP 2: Import Better Auth and helpers
+import { authClient } from "@/lib/auth-client";
+import { api, clearToken } from "@/lib/api";
+import { validatePassword } from "@/lib/validation";
+import { uploadToImgbb } from "@/lib/imgbb";
+
+// STEP 3: Import UI components
+import { Button } from "@/components/ui/button";
+import AuthLayout from "@/components/AuthLayout";
+
+// Signup role types
+type SignUpRole = "customer" | "owner" | "admin";
+
+// Common input style
+const inputClass = "w-full rounded-md border px-3 py-2";
+
+// STEP 4: Signup Component
 export default function SignUpPage() {
   const router = useRouter();
 
-  // Form states
+  // STEP 5: Form states
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-const [role, setRole] = useState<"seeker" | "recruiter">("seeker");
 
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
-  // Error and loading states
-  const [error, setError] = useState<string | null>(null);
+  const [role, setRole] = useState<SignUpRole>("customer");
+  const [adminCode, setAdminCode] = useState("");
+
+  // Password Show / Hide
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Signup loading state
   const [loading, setLoading] = useState(false);
 
-  // Handle signup form submission
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  // STEP 6: Create Account
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    setError(null);
+    // Check password requirements
+    const passwordError = validatePassword(password);
+
+    if (passwordError) {
+      toast.error(passwordError);
+      return;
+    }
+
+    // Admin requires an access code
+    if (role === "admin" && !adminCode.trim()) {
+      toast.error("Please enter the admin access code");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      console.log("📝 User Data:", { name, email });
-      // Create a new account using Better Auth
-      const { error: signUpError } = await signUp.email({
-        
-        name,
-        email,
-        password,
-          role,
-       callbackURL: "/dashboard",
-      });
+      // STEP 7: Get profile image
+      // Uploaded photo takes priority over photo link
+      let image = photoUrl.trim();
 
-      // Check signup error
-      if (signUpError) {
-        setError(
-          signUpError.message ?? "Signup failed. Please try again."
-        );
+      if (photoFile) {
+        image = await uploadToImgbb(photoFile);
+      }
+
+      // Profile photo is required in this form
+      if (!image) {
+        toast.error("Please add a photo link or upload a photo");
         return;
       }
 
-      // Signup successful
-      router.push("/dashboard");
+      // Remove an old user's cached token before signup
+      clearToken();
 
+      // STEP 8: Create Better Auth account
+      // Admin initially signs up as customer.
+      // The server will verify the admin access code.
+      const { error } = await authClient.signUp.email({
+        name,
+        email,
+        password,
+        image,
+        role: role === "admin" ? "customer" : role,
+      });
+
+      // Signup error
+      if (error) {
+        toast.error(error.message || "Sign up failed");
+        return;
+      }
+
+      // STEP 9: Upgrade account to Admin only when requested
+      if (role === "admin") {
+        await api("/users/claim-admin", {
+          method: "POST",
+          body: {
+            code: adminCode.trim(),
+          },
+        });
+      }
+
+      // STEP 10: Signup successful
+      toast.success("Account created successfully!");
+
+      // Go to Home page
+      router.push("/");
+      router.refresh();
     } catch (err) {
-      setError(
+      toast.error(
         err instanceof Error
           ? err.message
-          : "Unable to connect. Please try again."
+          : "Something went wrong"
       );
     } finally {
       setLoading(false);
     }
   }
 
-  // Signup page UI
+  // STEP 11: Signup / Login with Google
+  async function handleGoogle() {
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Google sign in failed"
+      );
+    }
+  }
+
+  // STEP 12: Signup Page UI
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-neutral-950 px-4">
-
-      {/* Logo */}
-      <Link href="/" className="mb-8">
-        <Image
-          src={logo}
-          alt="hireloop"
-          className="h-10 w-auto"
-          priority
+    <AuthLayout
+      title="Create an account"
+      subtitle="Rent equipment or list your own on GearLoop"
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4"
+      >
+        {/* Full Name */}
+        <input
+          type="text"
+          required
+          placeholder="Full name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputClass}
         />
-      </Link>
 
-      {/* Signup Card */}
-      <div className="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-8">
+        {/* Email */}
+        <input
+          type="email"
+          required
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className={inputClass}
+        />
 
-        <h1 className="text-2xl font-bold text-white">
-          Sign up
-        </h1>
+        {/* Photo URL */}
+        <input
+          type="url"
+          placeholder="Photo link (https://...)"
+          value={photoUrl}
+          onChange={(e) => setPhotoUrl(e.target.value)}
+          className={inputClass}
+        />
 
-        <p className="mt-1 text-sm text-neutral-400">
-          Create an account to get started.
-        </p>
+        {/* Upload Photo */}
+        <label className="block text-sm text-gray-600">
+          or upload a photo
 
-        {/* Signup Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="mt-6 flex flex-col gap-4"
-        >
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) =>
+              setPhotoFile(e.target.files?.[0] ?? null)
+            }
+            className={`${inputClass} mt-1`}
+          />
+        </label>
 
-          {/* Name */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="name"
-              className="text-sm text-neutral-300"
-            >
-              Name
-            </label>
-
+        {/* Password with Show / Hide */}
+        <div>
+          <div className="relative">
             <input
-              id="name"
-              type="text"
+              type={showPassword ? "text" : "password"}
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Jane Doe"
-              className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-violet-500 focus:outline-none"
-            />
-          </div>
-
-          {/* Email */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="email"
-              className="text-sm text-neutral-300"
-            >
-              Email
-            </label>
-
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-violet-500 focus:outline-none"
-            />
-          </div>
-
-          {/* Password */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="password"
-              className="text-sm text-neutral-300"
-            >
-              Password
-            </label>
-
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={8}
+              placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-violet-500 focus:outline-none"
+              className={`${inputClass} pr-12`}
             />
+
+            {/* Show / Hide Password button */}
+            <button
+              type="button"
+              onClick={() =>
+                setShowPassword((previous) => !previous)
+              }
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-900"
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
+              title={
+                showPassword ? "Hide password" : "Show password"
+              }
+            >
+              {showPassword ? (
+                <EyeOff className="h-5 w-5" />
+              ) : (
+                <Eye className="h-5 w-5" />
+              )}
+            </button>
           </div>
 
-          {/* Role Selection */}
-<div className="flex flex-col gap-2">
-  <label className="text-sm text-neutral-300">
-    Select Your Role
-  </label>
-
-  <div className="grid grid-cols-2 gap-3">
-
-    {/* Seeker */}
-    <button
-      type="button"
-      onClick={() => setRole("seeker")}
-      aria-pressed={role === "seeker"}
-      className={`rounded-lg border p-4 text-left transition ${
-        role === "seeker"
-          ? "border-violet-500 bg-violet-500/10"
-          : "border-neutral-700 bg-neutral-950"
-      }`}
-    >
-      <span className="block text-sm font-semibold text-white">
-        Seeker
-      </span>
-
-      <span className="mt-1 block text-xs text-neutral-400">
-        Find jobs and apply
-      </span>
-
-      {role === "seeker" && (
-        <span className="mt-2 block text-xs text-violet-400">
-          ✓ Selected
-        </span>
-      )}
-    </button>
-
-    {/* Recruiter */}
-    <button
-      type="button"
-      onClick={() => setRole("recruiter")}
-      aria-pressed={role === "recruiter"}
-      className={`rounded-lg border p-4 text-left transition ${
-        role === "recruiter"
-          ? "border-violet-500 bg-violet-500/10"
-          : "border-neutral-700 bg-neutral-950"
-      }`}
-    >
-      <span className="block text-sm font-semibold text-white">
-        Recruiter
-      </span>
-
-      <span className="mt-1 block text-xs text-neutral-400">
-        Post jobs and hire people
-      </span>
-
-      {role === "recruiter" && (
-        <span className="mt-2 block text-xs text-violet-400">
-          ✓ Selected
-        </span>
-      )}
-    </button>
-
-  </div>
-</div>
-
-          {/* Error Message */}
-          {error && (
-            <p className="text-sm text-red-400">
-              {error}
-            </p>
-          )}
-
-          {/* Signup Button */}
-          <Button
-            type="submit"
-            size="lg"
-            disabled={loading}
-            className="bg-gradient-to-b from-violet-500 to-violet-700 text-white hover:from-violet-400 hover:to-violet-600 disabled:opacity-50"
-          >
-            {loading ? "Creating account..." : "Create Account"}
-          </Button>
-
-        </form>
-
-        {/* OR Divider */}
-        <div className="my-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-neutral-800" />
-
-          <span className="text-xs text-neutral-500">
-            or
-          </span>
-
-          <div className="h-px flex-1 bg-neutral-800" />
+          {/* Password Requirements */}
+          <p className="mt-1 text-xs text-gray-500">
+            At least 6 characters with an uppercase and a lowercase letter.
+          </p>
         </div>
 
-        {/* Signin Link */}
-        <p className="mt-6 text-center text-sm text-neutral-400">
-          Already have an account?{" "}
+        {/* Select Account Role */}
+        <select
+          value={role}
+          onChange={(e) =>
+            setRole(e.target.value as SignUpRole)
+          }
+          className={inputClass}
+        >
+          <option value="customer">
+            I want to rent equipment (Customer)
+          </option>
 
-          <Link
-            href="/signin"
-            className="text-violet-400 hover:text-violet-300"
-          >
-            Sign in
-          </Link>
-        </p>
+          <option value="owner">
+            I want to list my equipment (Owner)
+          </option>
 
-      </div>
-    </div>
+          <option value="admin">
+            I manage the platform (Admin, needs a code)
+          </option>
+        </select>
+
+        {/* Admin Access Code */}
+        {role === "admin" && (
+          <input
+            type="password"
+            required
+            placeholder="Admin access code"
+            value={adminCode}
+            onChange={(e) => setAdminCode(e.target.value)}
+            className={inputClass}
+          />
+        )}
+
+        {/* Signup Button */}
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full"
+        >
+          {loading ? "Creating..." : "Sign up"}
+        </Button>
+      </form>
+
+      {/* Google Signup */}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={handleGoogle}
+        className="mt-3 w-full"
+      >
+        Continue with Google
+      </Button>
+
+      {/* Already have an account */}
+      <p className="mt-6 text-sm text-gray-600">
+        Already have an account?{" "}
+        <Link
+          href="/signin"
+          className="text-emerald-700 underline"
+        >
+          Sign in
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

@@ -1,6 +1,3 @@
-
-
-
 "use client";
 
 import Link from "next/link";
@@ -9,17 +6,13 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
-  Building2,
-  Briefcase,
-  CreditCard,
-  Settings,
-  FileText,
-  Bookmark,
-  User,
+  Package,
   PlusCircle,
-  UserCheck,
-  BarChart3,
+  CalendarCheck,
   ShieldCheck,
+  Heart,
+  ClipboardList,
+  UserRound,
 } from "lucide-react";
 
 import {
@@ -35,55 +28,56 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
+// Menu links for each role
 const menus = {
-  seeker: [
-    { name: "Dashboard", url: "/dashboard/seeker", icon: LayoutDashboard },
-    { name: "Find Jobs", url: "/jobs", icon: Briefcase },
-    { name: "My Applications", url: "/dashboard/seeker/applications", icon: FileText },
-    { name: "Saved Jobs", url: "/dashboard/seeker/saved-jobs", icon: Bookmark },
-    { name: "My Profile", url: "/dashboard/seeker/profile", icon: User },
-    { name: "Settings", url: "/dashboard/seeker/settings", icon: Settings },
+  customer: [
+    { name: "Dashboard", url: "/dashboard/customer", icon: LayoutDashboard },
+    { name: "My Rentals", url: "/dashboard/customer/rentals", icon: ClipboardList },
+    { name: "Favorites", url: "/dashboard/customer/favorites", icon: Heart },
+    { name: "My Profile", url: "/dashboard/customer/profile", icon: UserRound },
   ],
-
-  recruiter: [
-    { name: "Dashboard", url: "/dashboard/recruiter", icon: LayoutDashboard },
-    { name: "Add  Job", url: "/dashboard/recruiter/jobs/new", icon: PlusCircle },
-    { name: "Manage Jobs", url: "/dashboard/recruiter/jobs", icon: Briefcase },
-    { name: "Applicants", url: "/dashboard/recruiter/applicants", icon: Users },
-    { name: "Company", url: "/dashboard/recruiter/company", icon: Building2 },
-    { name: "Payments", url: "/dashboard/recruiter/payments", icon: CreditCard },
-    { name: "Settings", url: "/dashboard/recruiter/settings", icon: Settings },
+  owner: [
+    { name: "Dashboard", url: "/dashboard/owner", icon: LayoutDashboard },
+    { name: "Add Equipment", url: "/dashboard/owner/equipment/new", icon: PlusCircle },
+    { name: "My Equipment", url: "/dashboard/owner/equipment", icon: Package },
+    { name: "Bookings", url: "/dashboard/owner/bookings", icon: CalendarCheck },
+    { name: "My Profile", url: "/dashboard/owner/profile", icon: UserRound },
   ],
-
-  admin: [
+    admin: [
+    // Overview page (we created this)
     { name: "Dashboard", url: "/dashboard/admin", icon: LayoutDashboard },
-    { name: "Users", url: "/dashboard/admin/users", icon: Users },
-    { name: "Companies", url: "/dashboard/admin/companies", icon: Building2 },
-    { name: "Jobs", url: "/dashboard/admin/jobs", icon: Briefcase },
-    { name: "Payments", url: "/dashboard/admin/payments", icon: CreditCard },
-    { name: "Verification", url: "/dashboard/admin/verification", icon: ShieldCheck },
-    { name: "Reports", url: "/dashboard/admin/reports", icon: BarChart3 },
-    { name: "Settings", url: "/dashboard/admin/settings", icon: Settings },
+    // Approve or reject equipment
+    { name: "Equipment Approval", url: "/dashboard/admin/equipment", icon: ShieldCheck },
+    // FIX: your folder is "user" (singular), not "users"
+    { name: "Users", url: "/dashboard/admin/user", icon: Users },
+    // FIX: we created "bookings", there is no "rentals" folder
+    { name: "All Bookings", url: "/dashboard/admin/bookings", icon: CalendarCheck },
+    // Admin profile page
+    { name: "My Profile", url: "/dashboard/admin/profile", icon: UserRound },
   ],
 };
 
 export default function DashboardSidebar() {
   const pathname = usePathname();
 
+  // Pick the menu from the URL
   const role = pathname.startsWith("/dashboard/admin")
     ? "admin"
-    : pathname.startsWith("/dashboard/recruiter")
-    ? "recruiter"
-    : "seeker";
+    : pathname.startsWith("/dashboard/owner")
+    ? "owner"
+    : "customer";
 
   const currentMenu = menus[role];
+
+  // Only the longest matching link is active
+  const activeUrl = currentMenu
+    .filter((i) => pathname === i.url || pathname.startsWith(i.url + "/"))
+    .sort((a, b) => b.url.length - a.url.length)[0]?.url;
 
   return (
     <Sidebar>
       <SidebarHeader>
-        <h2 className="px-4 py-3 text-2xl font-bold">
-          HireLoop
-        </h2>
+        <h2 className="px-4 py-3 text-2xl font-bold">GearLoop</h2>
       </SidebarHeader>
 
       <SidebarContent>
@@ -96,23 +90,16 @@ export default function DashboardSidebar() {
             <SidebarMenu>
               {currentMenu.map((item) => {
                 const Icon = item.icon;
-                const active =
-                  pathname === item.url ||
-                  (item.url !== "/jobs" &&
-                    item.url !== "/dashboard/seeker" &&
-                    item.url !== "/dashboard/recruiter" &&
-                    item.url !== "/dashboard/admin" &&
-                    pathname.startsWith(item.url + "/"));
 
                 return (
-                  <SidebarMenuItem key={item.name}>
+                  <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton
-  render={<Link href={item.url} />}
-  isActive={active}
->
-  <Icon />
-  <span>{item.name}</span>
-</SidebarMenuButton>
+                      render={<Link href={item.url} />}
+                      isActive={item.url === activeUrl}
+                    >
+                      <Icon />
+                      <span>{item.name}</span>
+                    </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
               })}
@@ -122,9 +109,7 @@ export default function DashboardSidebar() {
       </SidebarContent>
 
       <SidebarFooter>
-        <p className="px-4 py-3 text-sm text-muted-foreground">
-          HireLoop Dashboard
-        </p>
+        <p className="px-4 py-3 text-sm text-muted-foreground">GearLoop Dashboard</p>
       </SidebarFooter>
     </Sidebar>
   );

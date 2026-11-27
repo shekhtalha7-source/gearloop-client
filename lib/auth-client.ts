@@ -13,5 +13,4 @@ export const authClient = createAuthClient({
 });
 
 // Export authentication methods
-export const { signIn, signUp, useSession } = authClient;
-
+export const { signIn, signUp, signOut, useSession } = authClient;

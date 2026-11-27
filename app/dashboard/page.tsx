@@ -1,34 +1,30 @@
+"use client";
 
-import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+// /dashboard sends each user to the dashboard of their role.
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { getMe } from "@/lib/api/booking";
+import { getErrorMessage } from "@/lib/utils";
 
-export default async function DashboardPage() {
-  // Get logged-in user session
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+export default function DashboardRedirectPage() {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [error, setError] = useState("");
 
-  // If user is not logged in
-  if (!session) {
-    redirect("/signin");
-  }
+  useEffect(() => {
+    if (isPending) return; // wait for the session
 
-  // Get user role
-  const role = session.user.role;
+    if (!session) {
+      router.replace("/signin");
+      return;
+    }
 
-  // Redirect based on role
-  switch (role) {
-    case "seeker":
-      redirect("/dashboard/seeker");
+    getMe()
+      .then((me) => router.replace(`/dashboard/${me.role}`))
+      .catch((e) => setError(getErrorMessage(e, "Could not load your account")));
+  }, [isPending, session, router]);
 
-    case "recruiter":
-      redirect("/dashboard/recruiter");
-
-    case "admin":
-      redirect("/dashboard/admin");
-
-    default:
-      redirect("/signin");
-  }
+  if (error) return <p className="text-red-600">Dashboard error: {error}</p>;
+  return <p>Loading your dashboard...</p>;
 }
