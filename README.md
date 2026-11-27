@@ -54,3 +54,13 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000).
 
 > The client needs the [GearLoop server](https://github.com/shekhtalha7-source/gearloop-server) running to load data.
+
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production |
+| `npm run start` | Run the production build |
+| `npm run lint` | Check the code for problems |
