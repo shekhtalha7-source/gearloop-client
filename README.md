@@ -1,21 +1,15 @@
-# Next.js template
+# GearLoop Client
 
-This is a Next.js template with shadcn/ui.
+GearLoop is an equipment rental marketplace. Owners list their gear, customers book it for a day, a week or a month, and admins approve every listing. This repository is the **Next.js frontend**.
 
-## Adding components
+## Features
 
-To add components to your app, run the following command:
-
-```bash
-npx shadcn@latest add button
-```
-
-This will place the ui components in the `components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
-```
+- Browse, search and filter equipment by category, rental type and price
+- Featured equipment, customer reviews and category shortcuts on the home page
+- Equipment details with date-based booking
+- 3 free rentals per month, then secure payment with Stripe
+- Favorites list and "My Rentals" page for customers
+- Owner dashboard: add, edit and delete equipment, view bookings and earnings
+- Admin dashboard: approve or reject listings, manage users and roles, view analytics
+- Role-based access: customer, owner and admin
+- Responsive design with scroll animations
