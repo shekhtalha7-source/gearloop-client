@@ -64,3 +64,20 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Build for production |
 | `npm run start` | Run the production build |
 | `npm run lint` | Check the code for problems |
+
+## Project Structure
+
+```
+src/
+├── app/                 # Pages and layouts (App Router)
+│   ├── page.tsx         # Home page
+│   ├── equipment/       # Equipment list and details
+│   ├── dashboard/       # Customer, owner and admin dashboards
+│   └── payment-success/ # Stripe success page
+├── components/
+│   ├── home/            # Hero, Reveal, SectionTitle
+│   ├── ui/              # shadcn/ui components
+│   └── GearCard.tsx     # Equipment card
+└── lib/
+    └── api/             # Functions that call the server
+```
