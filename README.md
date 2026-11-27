@@ -81,3 +81,11 @@ src/
 └── lib/
     └── api/             # Functions that call the server
 ```
+
+## Roles
+
+| Role | Can do |
+|---|---|
+| Customer | Browse, book, save favorites, write reviews |
+| Owner | Everything a customer can, plus list and manage own equipment |
+| Admin | Approve listings, manage users, see all bookings and analytics |
