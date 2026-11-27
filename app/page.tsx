@@ -14,6 +14,7 @@ import {
   Search,
   CreditCard,
   PackageCheck,
+  ArrowRight,
 } from "lucide-react";
 import Hero from "@/components/home/Hero";
 import Reveal from "@/components/home/Reveal";
@@ -77,30 +78,60 @@ export default async function HomePage() {
       {/* 1. Banner */}
       <Hero />
 
-      {/* 2. Categories */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
-        <SectionTitle
-          label="Categories"
-          title="Popular Equipment Categories"
-          text="Choose a category and find the right gear for your job."
-        />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((c, i) => (
-            <Reveal key={c.name} delay={i * 0.07} className="h-full">
-              <Link
-                href={`/equipment?category=${encodeURIComponent(c.name)}`}
-                className="flex h-full items-center gap-4 rounded-lg border bg-white p-6 transition hover:border-[#f28c28] hover:shadow-md"
-              >
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[#f28c28]/15 text-[#f28c28]">
-                  <c.icon className="h-7 w-7" />
-                </span>
-                <span className="text-lg font-bold text-[#111111]">{c.name}</span>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+      
+{/* 2. Categories */}
+<section className="mx-auto max-w-6xl px-4 py-20">
+  {/* Heading */}
+  <div className="mx-auto mb-12 max-w-2xl text-center">
+    <span className="inline-block rounded-full border border-[#f28c28]/40 bg-[#f28c28]/10 px-4 py-1 text-sm font-semibold uppercase tracking-wider text-[#f28c28]">
+      Categories
+    </span>
 
+   <h2 className="mt-4 text-3xl font-extrabold leading-tight text-current md:text-4xl">
+      Popular <span className="text-[#f28c28]">Equipment</span> Categories
+    </h2>
+
+    {/* Divider: line, dot, line */}
+    <div className="mt-4 flex items-center justify-center gap-2" aria-hidden="true">
+      <span className="h-0.5 w-10 bg-[#f28c28]" />
+      <span className="h-2 w-2 rounded-full bg-[#f28c28]" />
+      <span className="h-0.5 w-10 bg-[#f28c28]" />
+    </div>
+
+    <p className="mt-4 text-gray-600">
+      Choose a category and find the right gear for your job.
+    </p>
+  </div>
+
+  {/* tomar ager grid ekhane thakbe */}
+
+  <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {categories.map((c, i) => (
+      <Reveal key={c.name} delay={i * 0.07} className="h-full">
+        <Link
+          href={`/equipment?category=${encodeURIComponent(c.name)}`}
+          className="group relative flex h-full items-center gap-4 overflow-hidden rounded-xl border border-gray-200 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#f28c28] hover:shadow-lg"
+        >
+          {/* Orange line at the bottom, grows on hover */}
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 h-1 w-0 bg-[#f28c28] transition-all duration-300 group-hover:w-full"
+          />
+
+          {/* Icon box: light orange, solid orange on hover */}
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#f28c28]/10 text-[#f28c28] transition-colors duration-300 group-hover:bg-[#f28c28] group-hover:text-white">
+            <c.icon className="h-7 w-7" />
+          </span>
+
+          <span className="flex-1 text-lg font-bold text-[#111111]">{c.name}</span>
+
+          {/* Arrow slides in on hover */}
+          <ArrowRight className="h-5 w-5 shrink-0 -translate-x-2 text-[#f28c28] opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
+        </Link>
+      </Reveal>
+    ))}
+  </div>
+</section>
       {/* 3. Featured equipment */}
       <section className="bg-gray-50 py-20">
         <div className="mx-auto max-w-6xl px-4">
