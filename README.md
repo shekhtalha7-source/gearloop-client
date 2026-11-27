@@ -37,3 +37,10 @@ Copy `.env.example` to `.env.local` and fill in the values:
 ```bash
 cp .env.example .env.local
 ```
+
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | URL of the GearLoop server (e.g. `http://localhost:5000`) |
+| `BETTER_AUTH_SECRET` | Secret used by Better Auth |
+| `BETTER_AUTH_URL` | URL of this client (e.g. `http://localhost:3000`) |
+| `MONGODB_URI` | MongoDB connection string used by Better Auth |
