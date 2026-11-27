@@ -1,5 +1,5 @@
 // Card data type, so TypeScript knows what the server sends
-import type { EquipmentSummary } from "@/components/equipment/GearCard";
+import type { EquipmentSummary } from "@/components/GearCard";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";

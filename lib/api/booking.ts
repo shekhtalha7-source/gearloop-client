@@ -122,10 +122,4 @@ export const getBookingBySession = (sessionId: string) =>
     bookingStatus: string;
   }>(`/bookings/by-session/${sessionId}`);
 
-  export type RentalUsage = {
-  success: boolean;
-  month: string;
-  used: number;
-  remaining: number;
-  paymentRequired: boolean;
-};
+ 
