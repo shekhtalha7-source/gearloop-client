@@ -21,3 +21,19 @@ GearLoop is an equipment rental marketplace. Owners list their gear, customers b
 - [Lucide React](https://lucide.dev/) icons
 - [Better Auth](https://www.better-auth.com/) for authentication
 - [Stripe](https://stripe.com/) Checkout for payments
+
+## Getting Started
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Set up environment variables
+
+Copy `.env.example` to `.env.local` and fill in the values:
+
+```bash
+cp .env.example .env.local
+```
