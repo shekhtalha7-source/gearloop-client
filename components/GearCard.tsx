@@ -26,7 +26,7 @@ export default function GearCard({ item }: { item: EquipmentSummary }) {
         {/* Availability badge */}
         <span
           className={`absolute left-3 top-3 rounded px-2 py-1 text-xs font-semibold text-white ${
-            available ? "bg-green-600" : "bg-gray-700"
+            available ? "bg-green-600" : "bg-red-900"
           }`}
         >
           {available ? "Available" : "Out of stock"}
