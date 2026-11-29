@@ -33,6 +33,7 @@ const menus = {
   customer: [
     { name: "Dashboard", url: "/dashboard/customer", icon: LayoutDashboard },
     { name: "My Rentals", url: "/dashboard/customer/rentals", icon: ClipboardList },
+    { name: "My Booking", url: "/dashboard/customer/my booking", icon: CalendarCheck },
     { name: "Favorites", url: "/dashboard/customer/favorites", icon: Heart },
     { name: "My Profile", url: "/dashboard/customer/profile", icon: UserRound },
   ],

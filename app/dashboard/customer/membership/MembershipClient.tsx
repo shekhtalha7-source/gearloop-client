@@ -14,7 +14,9 @@ type MembershipData = {
 
 type PaymentStatus = "success" | "cancelled" | null;
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+const API_URL =  (
+  process.env.NEXT_PUBLIC_API_BASE_URL || 'https://gearloop-server-ten.vercel.app'
+).replace(/\/$/, '');
 
 async function fetchMembership(email: string): Promise<MembershipData | null> {
     try {
