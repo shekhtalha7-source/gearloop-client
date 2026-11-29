@@ -21,12 +21,13 @@ export default function PendingRoleHandler() {
 
     (async () => {
       try {
-        if (role === "owner") {
-          await api("/users/set-role", { method: "POST", body: { role: "owner" } });
-        }
-        if (role === "admin" && code) {
-          await api("/users/claim-admin", { method: "POST", body: { code } });
-        }
+       // customer and owner are both saved on the server now
+if (role === "owner" || role === "customer") {
+  await api("/users/set-role", { method: "POST", body: { role } });
+}
+if (role === "admin" && code) {
+  await api("/users/claim-admin", { method: "POST", body: { code } });
+}
         await authClient.getSession({ query: { disableCookieCache: true } });
         router.refresh();
       } catch (err) {
