@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Toaster } from "sonner";
+import PendingRoleHandler from "@/components/PendingRoleHandler";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -31,6 +32,7 @@ export default function RootLayout({
             className={cn("antialiased", fontMono.variable, "font-sans", geist.variable)}
         >
             <body className="flex min-h-screen flex-col">
+
                 <ThemeProvider>
                     <Navbar />
                     <main className="flex-1">{children}</main>
@@ -38,6 +40,7 @@ export default function RootLayout({
                     {/* Shows toast messages (sonner) on every page */}
   <Toaster richColors position="top-right" />
                 </ThemeProvider>
+                <PendingRoleHandler />
             </body>
         </html>
     );
