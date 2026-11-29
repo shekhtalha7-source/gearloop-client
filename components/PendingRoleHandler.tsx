@@ -1,40 +1,50 @@
 "use client";
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { api, clearToken } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 
 export default function PendingRoleHandler() {
-  const router = useRouter();
   const { data: session } = authClient.useSession();
 
   useEffect(() => {
-    if (!session?.user) return; // login হওয়ার আগে কিছু করবে না
+    // Wait until Google login is finished
+    if (!session?.user) return;
 
+    // Nothing saved from the signup page, so do nothing
     const role = sessionStorage.getItem("pendingRole");
     const code = sessionStorage.getItem("pendingAdminCode");
-    if (!role) return; // কিছু pending না থাকলে কিছুই হবে না
+    if (!role) return;
 
+    // Remove right away so it runs only once
     sessionStorage.removeItem("pendingRole");
     sessionStorage.removeItem("pendingAdminCode");
 
     (async () => {
       try {
-       // customer and owner are both saved on the server now
-if (role === "owner" || role === "customer") {
-  await api("/users/set-role", { method: "POST", body: { role } });
-}
-if (role === "admin" && code) {
-  await api("/users/claim-admin", { method: "POST", body: { code } });
-}
+        // Save customer / owner choice on the server
+        if (role === "owner" || role === "customer") {
+          await api("/users/set-role", { method: "POST", body: { role } });
+        }
+
+        // Admin needs the secret code
+        if (role === "admin" && code) {
+          await api("/users/claim-admin", { method: "POST", body: { code } });
+        }
+
+        // Drop the old cached token
+        clearToken();
+
+        // Reload session from the database (ignore cookie cache)
         await authClient.getSession({ query: { disableCookieCache: true } });
-        router.refresh();
+
+        // Full page reload so the Navbar shows the new role
+        window.location.href = "/";
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Could not set role");
       }
     })();
-  }, [session, router]);
+  }, [session]);
 
   return null;
 }
