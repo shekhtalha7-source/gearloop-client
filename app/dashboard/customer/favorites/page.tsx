@@ -1,6 +1,5 @@
 "use client";
 
-// Customer favorites in a table. Actions: View Details, Remove (with confirm dialog).
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -20,12 +19,9 @@ export default function FavoritesPage() {
   const [items, setItems] = useState<FavoriteItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  // The favorite the user wants to remove (null = dialog is closed)
   const [itemToRemove, setItemToRemove] = useState<FavoriteItem | null>(null);
   const [removing, setRemoving] = useState(false);
 
-  // Load favorites once
   useEffect(() => {
     getFavorites()
       .then(setItems)
@@ -33,19 +29,14 @@ export default function FavoritesPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Called only after the user confirms in the dialog
   async function confirmRemove() {
     if (!itemToRemove) return;
-
     setRemoving(true);
     try {
       await removeFavorite(itemToRemove.equipmentId);
-
-      // Remove the row from the table
       setItems((prev) => prev.filter((f) => f.equipmentId !== itemToRemove.equipmentId));
       toast.success("Removed from favorites");
-
-      setItemToRemove(null); // close the dialog
+      setItemToRemove(null);
     } catch (e) {
       toast.error(getErrorMessage(e, "Failed to remove favorite"));
     } finally {
@@ -69,11 +60,7 @@ export default function FavoritesPage() {
               return (
                 <tr key={_id} className="border-b">
                   <td className="p-2">
-                    <img
-                      src={equipment.image}
-                      alt={equipment.name}
-                      className="h-14 w-14 rounded object-cover"
-                    />
+                    <img src={equipment.image} alt={equipment.name} className="h-14 w-14 rounded object-cover" />
                   </td>
                   <td className="p-2">
                     <p className="font-medium">{equipment.name}</p>
@@ -88,8 +75,6 @@ export default function FavoritesPage() {
                       <Link href={`/equipment/${equipmentId}`} className="btn-brand">
                         View Details
                       </Link>
-
-                      {/* Opens the dialog, does not delete yet */}
                       <button
                         onClick={() => setItemToRemove(fav)}
                         className="rounded border px-3 py-1 text-red-600"
@@ -105,11 +90,9 @@ export default function FavoritesPage() {
         </table>
       </div>
 
-      {/* Confirm dialog: open when itemToRemove has a value */}
       <Dialog
         open={itemToRemove !== null}
         onOpenChange={(open) => {
-          // Block closing while the request is running
           if (!open && !removing) setItemToRemove(null);
         }}
       >
@@ -117,18 +100,11 @@ export default function FavoritesPage() {
           <DialogHeader>
             <DialogTitle>Remove from favorites?</DialogTitle>
             <DialogDescription>
-              {itemToRemove
-                ? `"${itemToRemove.equipment.name}" will be removed from your favorites.`
-                : ""}
+              {itemToRemove ? `"${itemToRemove.equipment.name}" will be removed.` : ""}
             </DialogDescription>
           </DialogHeader>
-
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setItemToRemove(null)}
-              disabled={removing}
-            >
+            <Button variant="outline" onClick={() => setItemToRemove(null)} disabled={removing}>
               Cancel
             </Button>
             <Button onClick={confirmRemove} disabled={removing}>
