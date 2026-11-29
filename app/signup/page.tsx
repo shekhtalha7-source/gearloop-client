@@ -133,27 +133,31 @@ export default function SignUpPage() {
     }
   }
 
-  // STEP 11: Signup / Login with Google
+    // STEP 11: Signup / Login with Google
   async function handleGoogle() {
-  if (role === "admin" && !adminCode.trim()) {
-    toast.error("Please enter the admin access code");
-    return;
-  }
-
-  try {
-    sessionStorage.setItem("pendingRole", role);
-    if (role === "admin") {
-      sessionStorage.setItem("pendingAdminCode", adminCode.trim());
+    // Admin needs a code before we send the user to Google
+    if (role === "admin" && !adminCode.trim()) {
+      toast.error("Please enter the admin access code");
+      return;
     }
 
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/auth/finish",
-    });
-  } catch (err) {
-    toast.error(err instanceof Error ? err.message : "Google sign in failed");
+    try {
+      // Clear old values, then save the chosen role (read after Google returns)
+      sessionStorage.removeItem("pendingRole");
+      sessionStorage.removeItem("pendingAdminCode");
+      sessionStorage.setItem("pendingRole", role);
+      if (role === "admin") {
+        sessionStorage.setItem("pendingAdminCode", adminCode.trim());
+      }
+
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/", // MUST be "/" (there is no /auth/finish page)
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Google sign in failed");
+    }
   }
-}
 
   // STEP 12: Signup Page UI
   return (
