@@ -4,7 +4,7 @@
 // Private routes get the JWT automatically. For public routes pass auth: false.
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_BASE_URL ;
 
 let cachedToken: string | null = null;
 let cachedAt = 0;
