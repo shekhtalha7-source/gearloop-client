@@ -1,10 +1,18 @@
 "use client";
 
-// Customer: my bookings with booking status and payment status
+// Customer: my bookings with a details dialog
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 // Fields we get from GET /bookings/mine
 type Booking = {
@@ -19,11 +27,16 @@ type Booking = {
   totalAmount: number;
   paymentStatus: "FREE" | "PAID";
   bookingStatus: "Confirmed" | "Completed" | "Cancelled";
+  ownerName?: string;
+  customerPhone?: string;
+  address?: string;
+  notes?: string;
+  createdAt?: string;
 };
 
 type BookingResponse = { total: number; items: Booking[] };
 
-// Badge colors for each status
+// Badge colors
 const bookingColor: Record<string, string> = {
   Confirmed: "bg-blue-600",
   Completed: "bg-green-600",
@@ -36,10 +49,32 @@ const paymentColor: Record<string, string> = {
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString();
 
+// One line: label on the left, value on the right
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-white/10 pb-2">
+      <span className="text-gray-400">{label}</span>
+      <span className="text-right font-medium">{value}</span>
+    </div>
+  );
+}
+
+// Small colored badge
+function Badge({ text, color }: { text: string; color: string }) {
+  return (
+    <span className={`rounded px-2 py-1 text-xs font-semibold text-white ${color}`}>
+      {text}
+    </span>
+  );
+}
+
 export default function MyBookingPage() {
   const [items, setItems] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // The booking shown in the dialog (null = dialog closed)
+  const [selected, setSelected] = useState<Booking | null>(null);
 
   // Load my bookings once
   useEffect(() => {
@@ -90,37 +125,76 @@ export default function MyBookingPage() {
                   <p className="text-gray-500">{b.days} day(s)</p>
                 </td>
                 <td className="p-2">{b.quantity}</td>
+                <td className="p-2">{b.totalAmount > 0 ? `$${b.totalAmount}` : "FREE"}</td>
                 <td className="p-2">
-                  {b.totalAmount > 0 ? `$${b.totalAmount}` : "FREE"}
+                  <Badge text={b.paymentStatus} color={paymentColor[b.paymentStatus] || "bg-gray-600"} />
                 </td>
                 <td className="p-2">
-                  <span
-                    className={`rounded px-2 py-1 text-xs font-semibold text-white ${
-                      paymentColor[b.paymentStatus] || "bg-gray-600"
-                    }`}
-                  >
-                    {b.paymentStatus}
-                  </span>
+                  <Badge text={b.bookingStatus} color={bookingColor[b.bookingStatus] || "bg-gray-600"} />
                 </td>
                 <td className="p-2">
-                  <span
-                    className={`rounded px-2 py-1 text-xs font-semibold text-white ${
-                      bookingColor[b.bookingStatus] || "bg-gray-600"
-                    }`}
-                  >
-                    {b.bookingStatus}
-                  </span>
-                </td>
-                <td className="p-2">
-                  <Link href={`/equipment/${b.equipmentId}`} className="btn-brand">
+                  {/* Opens the details dialog instead of leaving the page */}
+                  <button onClick={() => setSelected(b)} className="btn-brand">
                     View
-                  </Link>
+                  </button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Booking details dialog */}
+      <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent>
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selected.equipmentName}</DialogTitle>
+                <DialogDescription>
+                  Booking #{selected._id.slice(-6).toUpperCase()}
+                </DialogDescription>
+              </DialogHeader>
+
+              {selected.equipmentImage && (
+                <img
+                  src={selected.equipmentImage}
+                  alt={selected.equipmentName}
+                  className="h-40 w-full rounded object-cover"
+                />
+              )}
+
+              <div className="space-y-2 text-sm">
+                <Row
+                  label="Dates"
+                  value={`${formatDate(selected.startDate)} - ${formatDate(selected.endDate)} (${selected.days} days)`}
+                />
+                <Row label="Quantity" value={String(selected.quantity)} />
+                <Row
+                  label="Total"
+                  value={selected.totalAmount > 0 ? `$${selected.totalAmount}` : "FREE"}
+                />
+                <Row label="Payment" value={selected.paymentStatus} />
+                <Row label="Status" value={selected.bookingStatus} />
+                {selected.ownerName && <Row label="Owner" value={selected.ownerName} />}
+                {selected.customerPhone && <Row label="Phone" value={selected.customerPhone} />}
+                {selected.address && <Row label="Address" value={selected.address} />}
+                {selected.notes && <Row label="Notes" value={selected.notes} />}
+                {selected.createdAt && <Row label="Booked on" value={formatDate(selected.createdAt)} />}
+              </div>
+
+              <div className="flex gap-2">
+                <Link href={`/equipment/${selected.equipmentId}`} className="btn-brand">
+                  View Equipment
+                </Link>
+                <Button variant="outline" onClick={() => setSelected(null)}>
+                  Close
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
