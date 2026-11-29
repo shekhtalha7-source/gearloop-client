@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 // Backend URL
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API = process.env.NEXT_PUBLIC_API_BASE_URL 
 
 // Booking data structure
 type Booking = {
