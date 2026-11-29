@@ -18,6 +18,7 @@ import {
   ArrowRight,
   ShieldCheck,
   Sparkles,
+  ChevronDown,
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -330,25 +331,21 @@ export default function SignUpPage() {
               Choose Your Account Type
             </label>
 
-            <select
-              value={role}
-              onChange={(e) =>
-                setRole(e.target.value as SignUpRole)
-              }
-              className="w-full appearance-none rounded-xl border border-white/10 bg-[#111111] px-4 py-3 text-sm text-white outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
-            >
-              <option value="customer">
-                I want to rent equipment (Customer)
-              </option>
+            {/* Select Account Role */}
+<div className="relative">
+  <select
+    value={role}
+    onChange={(e) => setRole(e.target.value as SignUpRole)}
+    className={`${inputClass} appearance-none pr-10`}
+  >
+    <option value="customer">I want to rent equipment (Customer)</option>
+    <option value="owner">I want to list my equipment (Owner)</option>
+    <option value="admin">I manage the platform (Admin, needs a code)</option>
+  </select>
 
-              <option value="owner">
-                I want to list my equipment (Owner)
-              </option>
-
-              <option value="admin">
-                I manage the platform (Admin)
-              </option>
-            </select>
+  {/* Dropdown arrow (click passes through to the select) */}
+  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+</div>
           </div>
 
           {/* Admin Code */}
