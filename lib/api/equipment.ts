@@ -2,7 +2,7 @@
 import type { EquipmentSummary } from "@/components/GearCard";
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_API_BASE_URL ||"https://gearloop-server-ten.vercel.app"
 
 // filter sidebar-এর সংখ্যার আকার (server /equipment/counts-এর সাথে মেলে)
 export type Counts = {

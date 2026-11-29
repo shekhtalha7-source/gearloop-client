@@ -3,7 +3,7 @@
 
 
 const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+  process.env.NEXT_PUBLIC_API_URL ||"https://gearloop-server-ten.vercel.app"
 ).replace(/\/$/, "");
 
 async function apiRequest<T>(

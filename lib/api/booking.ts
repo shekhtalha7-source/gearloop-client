@@ -85,8 +85,8 @@ export async function getRentalUsage(): Promise<RentalUsage> {
   }
 
   const apiUrl = (
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
-  ).replace(/\/$/, "");
+  process.env.NEXT_PUBLIC_API_URL || "https://gearloop-server-ten.vercel.app"
+).replace(/\/$/, "");
 
   const response = await fetch(
     `${apiUrl}/payments/booking/usage`,

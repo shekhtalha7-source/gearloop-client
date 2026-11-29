@@ -18,6 +18,7 @@ import { authClient } from "@/lib/auth-client";
 import { api, clearToken } from "@/lib/api";
 import { validatePassword } from "@/lib/validation";
 import { uploadToImgbb } from "@/lib/imgbb";
+import RoleCards from "@/components/RoleCards";
 
 // STEP 3: Import UI components
 import { Button } from "@/components/ui/button";
@@ -284,15 +285,34 @@ export default function SignUpPage() {
         </Button>
       </form>
 
-      {/* Google Signup */}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={handleGoogle}
-        className="mt-3 w-full"
-      >
-        Continue with Google
-      </Button>
+     {/* Google Signup */}
+<div className="mt-4 space-y-3">
+  <p className="text-sm text-gray-600">Continue with Google as:</p>
+
+  <RoleCards role={role} setRole={setRole} />
+  
+
+  {/* Admin হলে code চাই */}
+  {role === "admin" && (
+    <input
+      type="password"
+      placeholder="Admin access code"
+      value={adminCode}
+      onChange={(e) => setAdminCode(e.target.value)}
+      className={inputClass}
+    />
+  )}
+
+  <Button
+    type="button"
+    variant="outline"
+    onClick={handleGoogle}
+    className="w-full"
+  >
+    Continue with Google
+  </Button>
+</div>
+
 
       {/* Already have an account */}
       <p className="mt-6 text-sm text-gray-600">
