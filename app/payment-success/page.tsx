@@ -140,7 +140,7 @@ function SuccessContent() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Link
-          href="/dashboard/customer/my-booking"
+          href="/dashboard/customer/my booking"
           className="flex-1 rounded-lg bg-[#f28c28] px-4 py-3 text-sm font-semibold text-black transition hover:opacity-90"
         >
           View My Bookings
