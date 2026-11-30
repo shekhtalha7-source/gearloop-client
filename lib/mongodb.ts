@@ -15,6 +15,7 @@ declare global {
 const client = globalThis._mongoClient ?? new MongoClient(uri);
 
 globalThis._mongoClient = client;
+globalThis._mongoClientPromise ??= client.connect();
 
 export { client };
 
