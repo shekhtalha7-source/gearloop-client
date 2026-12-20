@@ -1,6 +1,6 @@
 "use client";
 
-// Customer: my bookings with a details dialog
+// Customer: my bookings with a details dialog and a cancel button
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -23,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+} from "@/components/ui/alert-dialog";
 
 // Fields we get from GET /bookings/mine
 type Booking = {
@@ -79,45 +79,81 @@ function Badge({ text, color }: { text: string; color: string }) {
   );
 }
 
-export default function CancelBookingButton({ booking, token, onCancelled }) {
+// ------------------------------------------------------------------
+// Cancel button + confirm dialog (NOT exported: only used in this file)
+// ------------------------------------------------------------------
+type CancelProps = {
+  booking: Booking;
+  onCancelled: (id: string) => void;
+};
+
+function CancelBookingButton({ booking, onCancelled }: CancelProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
-  // Only confirmed bookings can be cancelled
-  if (booking.bookingStatus !== 'Confirmed') return null;
-// Item Cancle Function
-  const handleCancel = async (e) => {
+  // Only confirmed FREE bookings can be cancelled for now
+  // (PAID ones need a Stripe refund, which is not built yet).
+  // To allow paid ones too, remove the paymentStatus check.
+  if (booking.bookingStatus !== "Confirmed" || booking.paymentStatus === "PAID") {
+    return null;
+  }
+
+  const handleCancel = async (e: React.MouseEvent) => {
     e.preventDefault(); // keep the dialog open until the request finishes
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/bookings/${booking._id}/cancel`,
-        {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Could not cancel');
-
+      await api(`/bookings/${booking._id}/cancel`, { method: "PATCH" });
       setOpen(false);
-      onCancelled(booking._id); // tell the parent to refresh or update the list
+      onCancelled(booking._id); // tell the page to update this row
     } catch (err) {
-      setError(err.message);
+      setError(getErrorMessage(err, "Could not cancel booking"));
     } finally {
       setLoading(false);
     }
   };
-// ------------------------------------------------------------------------
+
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <button className="ml-2 rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">
+          Cancel
+        </button>
+      </AlertDialogTrigger>
+
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {booking.equipmentName} ({booking.days} day(s)) will be cancelled.
+            This cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>Keep booking</AlertDialogCancel>
+          <AlertDialogAction onClick={handleCancel} disabled={loading}>
+            {loading ? "Cancelling..." : "Yes, cancel it"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+// ------------------------------------------------------------------
+// The page (the ONLY default export)
+// ------------------------------------------------------------------
 export default function MyBookingPage() {
   const [items, setItems] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // The booking shown in the dialog (null = dialog closed)
+  // The booking shown in the details dialog (null = closed)
   const [selected, setSelected] = useState<Booking | null>(null);
 
   // Load my bookings once
@@ -127,6 +163,13 @@ export default function MyBookingPage() {
       .catch((e) => setError(getErrorMessage(e, "Failed to load bookings")))
       .finally(() => setLoading(false));
   }, []);
+
+  // After a cancel, flip that row to "Cancelled" without reloading
+  const handleCancelled = (id: string) => {
+    setItems((list) =>
+      list.map((b) => (b._id === id ? { ...b, bookingStatus: "Cancelled" } : b))
+    );
+  };
 
   return (
     <div className="p-6">
@@ -181,32 +224,9 @@ export default function MyBookingPage() {
                   <button onClick={() => setSelected(b)} className="btn-brand">
                     View
                   </button>
-                  <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        <button className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">
-          Cancel
-        </button>
-      </AlertDialogTrigger>
 
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {booking.equipmentName} ({booking.days} day(s)) will be cancelled.
-            This cannot be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        {error && <p className="text-sm text-red-600">{error}</p>}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Keep booking</AlertDialogCancel>
-          <AlertDialogAction onClick={handleCancel} disabled={loading}>
-            {loading ? 'Cancelling...' : 'Yes, cancel it'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+                  {/* Cancel button: each row gets its own dialog state */}
+                  <CancelBookingButton booking={b} onCancelled={handleCancelled} />
                 </td>
               </tr>
             ))}
