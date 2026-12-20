@@ -331,7 +331,8 @@ export default async function HomePage() {
             <Link
               href="/signup"
               className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#f28c28] px-7 py-3 font-bold text-[#111111] transition hover:-translate-y-0.5 hover:bg-[#ff9d3d]"
-            >
+      >
+            
               Become an Owner
               <svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor">
                 <path d="M10.3 4.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.4-1.4L13.6 11H4a1 1 0 1 1 0-2h9.6l-3.3-3.3a1 1 0 0 1 0-1.4z" />

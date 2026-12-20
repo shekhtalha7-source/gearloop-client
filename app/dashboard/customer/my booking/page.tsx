@@ -13,6 +13,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 // Fields we get from GET /bookings/mine
 type Booking = {
@@ -68,6 +79,39 @@ function Badge({ text, color }: { text: string; color: string }) {
   );
 }
 
+export default function CancelBookingButton({ booking, token, onCancelled }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // Only confirmed bookings can be cancelled
+  if (booking.bookingStatus !== 'Confirmed') return null;
+// Item Cancle Function
+  const handleCancel = async (e) => {
+    e.preventDefault(); // keep the dialog open until the request finishes
+    setLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/bookings/${booking._id}/cancel`,
+        {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not cancel');
+
+      setOpen(false);
+      onCancelled(booking._id); // tell the parent to refresh or update the list
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+// ------------------------------------------------------------------------
 export default function MyBookingPage() {
   const [items, setItems] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,6 +181,32 @@ export default function MyBookingPage() {
                   <button onClick={() => setSelected(b)} className="btn-brand">
                     View
                   </button>
+                  <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <button className="rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">
+          Cancel
+        </button>
+      </AlertDialogTrigger>
+
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {booking.equipmentName} ({booking.days} day(s)) will be cancelled.
+            This cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>Keep booking</AlertDialogCancel>
+          <AlertDialogAction onClick={handleCancel} disabled={loading}>
+            {loading ? 'Cancelling...' : 'Yes, cancel it'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
                 </td>
               </tr>
             ))}
